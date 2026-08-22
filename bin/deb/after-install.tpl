@@ -18,9 +18,6 @@ if [ -L '/usr/local/bin/wire' ] || [ -L '/usr/local/bin/${executable}' ]; then
   if [ -L '/usr/local/bin/${executable}' ] && [ "$(readlink '/usr/local/bin/${executable}')" = '/opt/${sanitizedProductName}/${executable}' ]; then rm -f '/usr/local/bin/${executable}'; fi
 fi
 
-# Link to the binary
-ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
-
 # Prepare Chrome sandbox
-chown root '/opt/${sanitizedProductName}/chrome-sandbox'
+chown root:root '/opt/${sanitizedProductName}/chrome-sandbox'
 chmod 4755 '/opt/${sanitizedProductName}/chrome-sandbox'
