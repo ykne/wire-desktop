@@ -29,8 +29,8 @@ import * as EnvironmentUtil from '../runtime/EnvironmentUtil';
 import {config} from '../settings/config';
 
 const supportedPlatforms = [
-  {name: 'Windows', platform: {IS_WINDOWS: true, IS_MAC_OS: false}},
-  {name: 'macOS', platform: {IS_WINDOWS: false, IS_MAC_OS: true}},
+  {name: 'Windows', platform: {IS_WINDOWS: true, IS_MAC_OS: false, IS_LINUX: false}},
+  {name: 'macOS', platform: {IS_WINDOWS: false, IS_MAC_OS: true, IS_LINUX: false}},
 ];
 
 function collectMenuAccelerators(menuItems: MenuItemConstructorOptions[]): string[] {
@@ -68,8 +68,22 @@ describe('system menu shortcuts', () => {
     });
   }
 
+  it('does not register global shortcuts on Linux, which uses window-scoped menu accelerators instead', () => {
+    replace(EnvironmentUtil, 'platform', {IS_WINDOWS: false, IS_MAC_OS: false, IS_LINUX: true});
+    const registerShortcut = fake();
+    const unregisterAllShortcuts = fake();
+    replace(globalShortcut, 'register', registerShortcut as any);
+    replace(globalShortcut, 'unregisterAll', unregisterAllShortcuts as any);
+
+    registerGlobalShortcuts();
+    unregisterGlobalShortcuts();
+
+    assert.strictEqual(registerShortcut.callCount, 0);
+    assert.strictEqual(unregisterAllShortcuts.callCount, 0);
+  });
+
   it('keeps the native menu accelerators for the current supported platform', function () {
-    if (!EnvironmentUtil.platform.IS_MAC_OS && !EnvironmentUtil.platform.IS_WINDOWS) {
+    if (!EnvironmentUtil.platform.IS_MAC_OS && !EnvironmentUtil.platform.IS_WINDOWS && !EnvironmentUtil.platform.IS_LINUX) {
       this.skip();
     }
 
@@ -82,11 +96,16 @@ describe('system menu shortcuts', () => {
     if (EnvironmentUtil.platform.IS_MAC_OS) {
       assert.ok(actualAccelerators.includes('Command+Q'));
       assert.ok(actualAccelerators.includes('Command+,'));
+      assert.strictEqual(actualAccelerators.includes('Ctrl+Q'), false);
+      assert.strictEqual(actualAccelerators.includes('Ctrl+Alt+M'), false);
+    } else if (EnvironmentUtil.platform.IS_LINUX) {
+      assert.ok(actualAccelerators.includes('Ctrl+Q'));
+      assert.ok(actualAccelerators.includes('Ctrl+Alt+M'));
     } else {
       assert.ok(actualAccelerators.includes('Alt+F4'));
       assert.ok(actualAccelerators.includes('Ctrl+,'));
+      assert.strictEqual(actualAccelerators.includes('Ctrl+Q'), false);
+      assert.strictEqual(actualAccelerators.includes('Ctrl+Alt+M'), false);
     }
-    assert.strictEqual(actualAccelerators.includes('Ctrl+Q'), false);
-    assert.strictEqual(actualAccelerators.includes('Ctrl+Alt+M'), false);
   });
 });
