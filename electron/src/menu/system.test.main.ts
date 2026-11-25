@@ -83,7 +83,11 @@ describe('system menu shortcuts', () => {
   });
 
   it('keeps the native menu accelerators for the current supported platform', function () {
-    if (!EnvironmentUtil.platform.IS_MAC_OS && !EnvironmentUtil.platform.IS_WINDOWS && !EnvironmentUtil.platform.IS_LINUX) {
+    if (
+      !EnvironmentUtil.platform.IS_MAC_OS &&
+      !EnvironmentUtil.platform.IS_WINDOWS &&
+      !EnvironmentUtil.platform.IS_LINUX
+    ) {
       this.skip();
     }
 
