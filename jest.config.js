@@ -24,7 +24,7 @@
 const jestConfig = {
   moduleFileExtensions: ['js', 'jsx', 'ts', 'tsx'],
   testEnvironment: 'jsdom',
-  testPathIgnorePatterns: ['<rootDir>/electron/dist', '<rootDir>/e2e-tests'],
+  testPathIgnorePatterns: ['<rootDir>/electron/dist', '<rootDir>/e2e-tests', '<rootDir>/bin'],
 };
 
 module.exports = jestConfig;
