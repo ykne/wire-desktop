@@ -25,6 +25,7 @@ import path from 'path';
 import {LogFactory} from '@wireapp/commons';
 
 import {normalizeBuildPlatform} from './lib/build-platform';
+import {buildLinuxConfig, buildLinuxWrapper} from './lib/build-linux';
 import {buildMacOSConfig, buildMacOSWrapper} from './lib/build-macos';
 import {buildWindowsConfig, buildWindowsWrapper} from './lib/build-windows';
 import {buildWindowsInstaller, buildWindowsInstallerConfig} from './lib/build-windows-installer';
@@ -40,7 +41,7 @@ const appSource = path.join(__dirname, '../../');
 commander
   .name(toolName)
   .description(
-    'Build the Wire wrapper for your platform.\n\nValid values for platform are: "win" or "windows", "windows-installer", "windows-msi", "windows-msi-alias", "mac" or "macos".',
+    'Build the Wire wrapper for your platform.\n\nValid values for platform are: "win" or "windows", "windows-installer", "windows-msi", "windows-msi-alias", "mac" or "macos", "linux".',
   )
   .option('-e, --env-file <path>', 'Specify the env file path', path.join(appSource, '.env.defaults'))
   .option(
@@ -101,6 +102,15 @@ const platform = normalizeBuildPlatform((commander.args[0] || '').toLowerCase())
       logEntries(packagerConfig, 'packagerConfig', toolName);
 
       return buildMacOSWrapper(packagerConfig, macOSConfig, packageJson, wireJson, envFile, manualSign);
+    }
+
+    case 'linux': {
+      const {linuxConfig, builderConfig} = await buildLinuxConfig(wireJson, envFile);
+
+      logEntries(linuxConfig, 'linuxConfig', toolName);
+      logEntries(builderConfig, 'builderConfig', toolName);
+
+      return buildLinuxWrapper(builderConfig, linuxConfig, packageJson, wireJson, envFile, architecture);
     }
 
     default: {

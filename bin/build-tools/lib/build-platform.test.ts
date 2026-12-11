@@ -21,10 +21,17 @@ import * as assert from 'assert';
 import {normalizeBuildPlatform} from './build-platform';
 
 describe('normalizeBuildPlatform', () => {
-  it('selects supported Windows and macOS build commands', () => {
-    const actualPlatforms = ['win', 'windows', 'windows-installer', 'windows-msi', 'windows-msi-alias', 'mac', 'macos'].map(
-      normalizeBuildPlatform,
-    );
+  it('selects supported Windows, macOS and Linux build commands', () => {
+    const actualPlatforms = [
+      'win',
+      'windows',
+      'windows-installer',
+      'windows-msi',
+      'windows-msi-alias',
+      'mac',
+      'macos',
+      'linux',
+    ].map(normalizeBuildPlatform);
     const expectedPlatforms = [
       'windows',
       'windows',
@@ -33,13 +40,13 @@ describe('normalizeBuildPlatform', () => {
       'windows-msi-alias',
       'macos',
       'macos',
+      'linux',
     ];
 
     assert.deepStrictEqual(actualPlatforms, expectedPlatforms);
   });
 
-  it('does not select Linux or unknown build commands', () => {
-    assert.strictEqual(normalizeBuildPlatform('linux'), undefined);
+  it('does not select unknown build commands', () => {
     assert.strictEqual(normalizeBuildPlatform('freebsd'), undefined);
   });
 });

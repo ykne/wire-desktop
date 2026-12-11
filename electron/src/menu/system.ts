@@ -34,12 +34,14 @@ import {SettingsType} from '../settings/SettingsType';
 import {WindowManager} from '../window/WindowManager';
 import {openExternal, sendToWebContents} from '../window/WindowUtil';
 
+const launchCmd = process.env.APPIMAGE || process.execPath;
+
 const logger = getLogger(path.basename(__filename));
 
 const launcher = new autoLaunch({
   isHidden: true,
   name: config.name,
-  path: process.execPath,
+  path: launchCmd,
 });
 
 const separatorTemplate: MenuItemConstructorOptions = {
@@ -348,6 +350,24 @@ const createWin32Template = (): MenuItemConstructorOptions => ({
   ],
 });
 
+const createLinuxTemplate = (): MenuItemConstructorOptions => ({
+  label: `&${config.name}`,
+  submenu: [
+    createToggleAutoLaunchTemplate(),
+    separatorTemplate,
+    createLocaleTemplate(),
+    separatorTemplate,
+    createSpellingTemplate(),
+    separatorTemplate,
+    createSignOutTemplate(),
+    {
+      accelerator: 'Ctrl+Q',
+      click: () => lifecycle.quit(),
+      label: locale.getText('menuQuit'),
+    },
+  ],
+});
+
 const processMenu = (template: Iterable<MenuItemConstructorOptions>, language: locale.SupportedI18nLanguage): void => {
   for (const item of template) {
     if (item.submenu) {
@@ -383,7 +403,8 @@ const changeLocale = async (language: locale.SupportedI18nLanguage): Promise<voi
 export function createMenu(isFullScreen: boolean, downloadLogArchive: LogArchiveDownloadAction): Menu {
   const helpTemplate = createHelpTemplate(downloadLogArchive);
   const windowTemplate = createWindowTemplate();
-  const menuTemplate = [createConversationTemplate(), createEditTemplate(), windowTemplate, helpTemplate];
+  const editTemplate = createEditTemplate();
+  const menuTemplate = [createConversationTemplate(), editTemplate, windowTemplate, helpTemplate];
 
   if (EnvironmentUtil.platform.IS_MAC_OS) {
     menuTemplate.unshift(createDarwinTemplate());
@@ -399,6 +420,54 @@ export function createMenu(isFullScreen: boolean, downloadLogArchive: LogArchive
     windowTemplate.label = locale.getText('menuView');
     if (Array.isArray(windowTemplate.submenu)) {
       windowTemplate.submenu.unshift(createToggleMenuTemplate(), separatorTemplate);
+    }
+  }
+
+  if (EnvironmentUtil.platform.IS_LINUX && Array.isArray(windowTemplate.submenu)) {
+    const muteAccelerator = 'Ctrl+Alt+M';
+
+    const muteShortcut: MenuItemConstructorOptions = {
+      accelerator: muteAccelerator,
+      click: (_menuItem, baseWindow) =>
+        sendToWebContents(baseWindow, EVENT_TYPE.UI.SYSTEM_MENU, EVENT_TYPE.CONVERSATION.TOGGLE_MUTE),
+      label: 'Toggle mute',
+      visible: false,
+    };
+
+    const switchShortcuts: MenuItemConstructorOptions[] = Array.from(
+      {length: config.maximumAccounts},
+      (_key, index) => {
+        const switchAccelerator = `Ctrl+${index + 1}`;
+
+        return {
+          accelerator: switchAccelerator,
+          click: (_menuItem, baseWindow) => sendToWebContents(baseWindow, EVENT_TYPE.ACTION.SWITCH_ACCOUNT, index),
+          label: `Switch to Account ${index + 1}`,
+          visible: false,
+        };
+      },
+    );
+
+    windowTemplate.submenu.push(muteShortcut, ...switchShortcuts);
+
+    menuTemplate.unshift(createLinuxTemplate());
+    if (Array.isArray(editTemplate.submenu)) {
+      editTemplate.submenu.push(separatorTemplate, {
+        accelerator: 'Ctrl+,',
+        click: (_menuItem, baseWindow) =>
+          sendToWebContents(baseWindow, EVENT_TYPE.UI.SYSTEM_MENU, EVENT_TYPE.PREFERENCES.SHOW),
+        label: locale.getText('menuPreferences'),
+      });
+    }
+    if (Array.isArray(windowTemplate.submenu)) {
+      const toggleFullScreenTemplate = createToggleFullScreenTemplate();
+      toggleFullScreenTemplate.checked = isFullScreen;
+      windowTemplate.submenu.push(
+        separatorTemplate,
+        createToggleMenuTemplate(),
+        separatorTemplate,
+        toggleFullScreenTemplate,
+      );
     }
   }
 
@@ -430,24 +499,28 @@ export const toggleSpellChecking = async (): Promise<void> => {
 };
 
 export const registerGlobalShortcuts = (): void => {
-  const muteAccelerator = 'CmdOrCtrl+Alt+M';
-  logger.info(`Registering global mute shortcut "${muteAccelerator}" ...`);
+  if (!EnvironmentUtil.platform.IS_LINUX) {
+    const muteAccelerator = 'CmdOrCtrl+Alt+M';
+    logger.info(`Registering global mute shortcut "${muteAccelerator}" ...`);
 
-  globalShortcut.register(muteAccelerator, () =>
-    WindowManager.sendActionToPrimaryWindow(EVENT_TYPE.UI.SYSTEM_MENU, EVENT_TYPE.CONVERSATION.TOGGLE_MUTE),
-  );
+    globalShortcut.register(muteAccelerator, () =>
+      WindowManager.sendActionToPrimaryWindow(EVENT_TYPE.UI.SYSTEM_MENU, EVENT_TYPE.CONVERSATION.TOGGLE_MUTE),
+    );
 
-  Array.from({length: config.maximumAccounts}, (_key, index) => {
-    const switchAccelerator = `CmdOrCtrl+${index + 1}`;
-    logger.info(`Registering global account switching shortcut "${switchAccelerator}" ...`);
+    Array.from({length: config.maximumAccounts}, (_key, index) => {
+      const switchAccelerator = `CmdOrCtrl+${index + 1}`;
+      logger.info(`Registering global account switching shortcut "${switchAccelerator}" ...`);
 
-    globalShortcut.register(switchAccelerator, () => {
-      WindowManager.sendActionToPrimaryWindow(EVENT_TYPE.ACTION.SWITCH_ACCOUNT, index);
+      globalShortcut.register(switchAccelerator, () => {
+        WindowManager.sendActionToPrimaryWindow(EVENT_TYPE.ACTION.SWITCH_ACCOUNT, index);
+      });
     });
-  });
+  }
 };
 
 export const unregisterGlobalShortcuts = (): void => {
-  logger.info('Unregistering all global shortcuts ...');
-  globalShortcut.unregisterAll();
+  if (!EnvironmentUtil.platform.IS_LINUX) {
+    logger.info('Unregistering all global shortcuts ...');
+    globalShortcut.unregisterAll();
+  }
 };

@@ -16,7 +16,13 @@
  * along with this program. If not, see http://www.gnu.org/licenses/.
  */
 
-export type BuildPlatform = 'windows' | 'windows-installer' | 'windows-msi' | 'windows-msi-alias' | 'macos';
+export type BuildPlatform =
+  | 'windows'
+  | 'windows-installer'
+  | 'windows-msi'
+  | 'windows-msi-alias'
+  | 'macos'
+  | 'linux';
 
 export function normalizeBuildPlatform(platform: string): BuildPlatform | undefined {
   switch (platform) {
@@ -30,6 +36,8 @@ export function normalizeBuildPlatform(platform: string): BuildPlatform | undefi
     case 'mac':
     case 'macos':
       return 'macos';
+    case 'linux':
+      return 'linux';
     default:
       return undefined;
   }
