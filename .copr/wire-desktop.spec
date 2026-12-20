@@ -57,6 +57,8 @@ BuildRequires:  python3
 # testing, since this dev machine already has a working distutils shim).
 BuildRequires:  python3-setuptools
 BuildRequires:  cpio
+# appstreamcli: validates the AppStream metainfo in %check.
+BuildRequires:  appstream
 # libxcrypt-compat: electron-builder's bundled fpm ships a prebuilt Ruby
 # interpreter linked against the legacy libcrypt.so.1 ABI, which modern
 # Fedora's libxcrypt only provides via this compat package (caught by a real
@@ -94,6 +96,13 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}
 built_rpm=$(ls wrap/dist/*.rpm)
 ( cd %{buildroot} && rpm2cpio "%{_builddir}/%{name}-%{version}/${built_rpm}" | cpio -idmv )
+# AppStream metadata: electron-builder's rpm target does not generate any.
+metainfo=%{buildroot}%{_metainfodir}/com.wire.WireDesktop.metainfo.xml
+install -Dpm0644 .copr/com.wire.WireDesktop.metainfo.xml "$metainfo"
+sed -i -e 's/@VERSION@/%{version}/' -e "s/@DATE@/$(date -u +%%Y-%%m-%%d)/" "$metainfo"
+
+%check
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.wire.WireDesktop.metainfo.xml
 
 %files
 %license LICENSE
@@ -101,6 +110,7 @@ built_rpm=$(ls wrap/dist/*.rpm)
 %{_bindir}/wire-desktop
 %{_datadir}/applications/wire-desktop.desktop
 %{_datadir}/icons/hicolor/*/apps/wire-desktop.png
+%{_metainfodir}/com.wire.WireDesktop.metainfo.xml
 %dir %{app_dir}
 %{app_dir}/*
 # Re-listing the same already-globbed path with an explicit %attr is the
@@ -137,7 +147,7 @@ if [ -L '/usr/local/bin/wire' ] || [ -L '/usr/local/bin/wire-desktop' ]; then
 fi
 
 %changelog
-* Tue Sep 08 2026 Eugene Kanter <eugene.kanter@outlook.com> - 3.44.0-1.git0000000
+* Tue Sep 08 2026 ykne <6250736+ykne@users.noreply.github.com> - 3.44.0-1.git0000000
 - Initial Copr packaging: re-wrap the electron-builder/fpm rpm produced by
   `build:linux` for automated builds on push (see .copr/Makefile and
   .copr/compute-release.sh for how Version/Release/Source0 are frozen at

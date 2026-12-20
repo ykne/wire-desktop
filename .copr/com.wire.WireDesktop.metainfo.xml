@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.wire.WireDesktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Wire</name>
+  <summary>The most secure collaboration platform</summary>
+  <description>
+    <p>
+      Business chats, one-click conference calls and shared documents, all protected with end-to-end encryption. Also
+      available for personal use.
+    </p>
+    <p>This is a community build for Fedora. It is not provided or supported by Wire.</p>
+  </description>
+  <launchable type="desktop-id">wire-desktop.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://wire-docs.wire.com/mustang/index/productivity-ui.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://wire-docs.wire.com/mustang/index/guestroom.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://wire.com</url>
+  <url type="bugtracker">https://github.com/ykne/wire-desktop/issues</url>
+  <developer id="com.wire">
+    <name>Wire Swiss GmbH</name>
+  </developer>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
