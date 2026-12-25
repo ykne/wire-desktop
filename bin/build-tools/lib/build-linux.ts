@@ -83,7 +83,8 @@ export async function buildLinuxConfig(
       Keywords: linuxConfig.keywords,
       MimeType: `x-scheme-handler/${commonConfig.customProtocolName}`,
       Name: commonConfig.name,
-      StartupWMClass: commonConfig.name,
+      // Must equal `desktopName` (see `extraMetadata` below) without its `.desktop` suffix.
+      StartupWMClass: linuxConfig.executableName,
       Version: '1.1',
     },
   };
@@ -145,6 +146,9 @@ export async function buildLinuxConfig(
       output: commonConfig.distDir,
     },
     extraMetadata: {
+      // Electron uses this as the X11 WM_CLASS and Wayland app ID. It must match the installed
+      // `<executableName>.desktop` file, otherwise desktops show a generic icon for the window.
+      desktopName: `${linuxConfig.executableName}.desktop`,
       homepage: commonConfig.websiteUrl,
     },
     files: ['!**/.yarn', '!**/renderer/src', '!**/electron/src', '!**/bin', '!**/jenkins'],

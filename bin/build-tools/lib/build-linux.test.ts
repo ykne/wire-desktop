@@ -50,5 +50,15 @@ describe('build-linux', () => {
       delete process.env.LINUX_KEYWORDS;
       delete process.env.LINUX_TARGET;
     });
+
+    it('uses the same name for the window class and the desktop file', async () => {
+      const {builderConfig, linuxConfig} = await buildLinuxConfig(wireJsonPath, envFilePath);
+      const {executableName} = linuxConfig;
+
+      assert.strictEqual(builderConfig.extraMetadata.desktopName, `${executableName}.desktop`);
+      [builderConfig.appImage, builderConfig.deb, builderConfig.rpm].forEach(target => {
+        assert.strictEqual(target?.desktop?.entry?.StartupWMClass, executableName);
+      });
+    });
   });
 });
